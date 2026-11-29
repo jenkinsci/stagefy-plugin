@@ -107,7 +107,7 @@ script { stagefy.setenv('Jenkins.yml') }
 | `parallels` | 다른 스테이지를 병렬 실행 |
 | `template` | 재사용 가능한 템플릿 선언 (직접 실행 불가) |
 
-`steps` 스테이지의 선택 키: `when` (Groovy 표현식, false이면 스테이지를 건너뜀), `env` (환경 변수 맵), `node` (실행할 노드 레이블).
+모든 스테이지에서 선택할 수 있는 키: `when` (`false`와 같은 불리언, 또는 Groovy 표현식 문자열; false이면 스테이지를 건너뜀). `steps` 스테이지의 선택 키는 `env` (환경 변수 맵)와 `node` (실행할 노드 레이블)이다.
 
 ### Steps
 

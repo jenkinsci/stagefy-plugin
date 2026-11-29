@@ -23,7 +23,7 @@
       ]
     },
     "when": {
-      "description": "Groovy expression evaluated outside the Script Security sandbox; the stage is skipped when it is false. Applies to every stage kind.",
+      "description": "Boolean, or a Groovy expression string evaluated outside the Script Security sandbox; the stage is skipped when it is false. Applies to every stage kind.",
       "type": ["string", "boolean"]
     },
     "stepsStage": {

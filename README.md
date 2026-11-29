@@ -63,7 +63,7 @@ A stage is a top-level key in the YAML file. Its kind is decided by one of these
 | `parallels` | Run other stages in parallel |
 | `template` | Declares a reusable template (cannot be run directly) |
 
-`when` (Groovy expression, the stage is skipped when false) is accepted on every stage kind. Optional keys on a `steps` stage only: `env` (map of environment variables) and `node` (label to run on).
+`when` (a boolean such as `false`, or a Groovy expression string; the stage is skipped when false) is accepted on every stage kind. Optional keys on a `steps` stage only: `env` (map of environment variables) and `node` (label to run on).
 
 ### Steps
 

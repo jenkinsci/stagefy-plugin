@@ -25,6 +25,7 @@ Notable changes to this project. Versions are published through the CD workflow;
 - `unstash` step directive (`unstash: name`, exact stash name) delegating to the pipeline `unstash` step.
 
 ### Fixed
+- Unquoted YAML booleans (`when: false`, `when: true`) are honoured; only strings are passed to `evaluate`. Other types fail with a clear error.
 - Stage enter/exit no longer writes to the Jenkins system log; it only prints to the build console.
 - `workflow-basic-steps` and `workflow-durable-task-step` are now compile-scope dependencies (the `sh` and `node` steps are used directly).
 - Stage names containing `from` (e.g. `deploy_from_s3`) are no longer split as `name from file` references.

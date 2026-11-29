@@ -64,6 +64,27 @@ class StagefyDslTest {
     }
 
     @Test
+    void whenUnquotedFalseSkipsSteps() throws Exception {
+        WorkflowRun run = run("build:\n  when: false\n  steps:\n    - sh: \"echo should-not-run\"\n", "build");
+        j.assertBuildStatusSuccess(run);
+        assertFalse(JenkinsRule.getLog(run).contains("should-not-run"));
+    }
+
+    @Test
+    void whenUnquotedTrueRunsSteps() throws Exception {
+        WorkflowRun run = run("build:\n  when: true\n  steps:\n    - sh: \"echo should-run\"\n", "build");
+        j.assertBuildStatusSuccess(run);
+        assertLog(run, "should-run");
+    }
+
+    @Test
+    void whenNonScalarFailsClearly() throws Exception {
+        WorkflowRun run = run("build:\n  when:\n    - false\n  steps:\n    - sh: \"echo should-not-run\"\n", "build");
+        j.assertBuildStatus(Result.FAILURE, run);
+        assertLog(run, "when on stage 'build' must be a boolean or a Groovy expression string");
+    }
+
+    @Test
     void templateStepSubstitutesArguments() throws Exception {
         String yaml = "greet:\n  template:\n    arguments: [name]\n  steps:\n    - sh: \"echo hi-{name}\"\n"
                 + "build:\n  steps:\n    - template: greet\n      name: world\n";
