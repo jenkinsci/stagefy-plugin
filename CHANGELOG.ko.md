@@ -24,6 +24,7 @@
 - 파이프라인 `unstash` 스텝에 위임하는 `unstash` 스텝 지시어(`unstash: name`, 정확한 stash 이름)를 추가했다.
 
 ### Fixed
+- 따옴표 없는 YAML 불리언(`when: false`, `when: true`)이 올바르게 처리된다. 문자열만 `evaluate`로 넘기고, 그 외 타입은 명확한 오류로 실패한다.
 - 스테이지 진입/종료가 더 이상 Jenkins 시스템 로그에 기록되지 않고 빌드 콘솔에만 출력된다.
 - `workflow-basic-steps`, `workflow-durable-task-step`을 compile 스코프 의존성으로 변경했다(`sh`, `node` 스텝을 직접 사용).
 - `from`이 포함된 스테이지 이름(예: `deploy_from_s3`)이 더 이상 `name from file` 참조로 분리되지 않는다.

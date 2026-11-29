@@ -34,12 +34,29 @@ abstract class Stage implements Serializable {
         if (data != null && data.containsKey("template")) {
             jenkins.error("Template stage '${stagename}' cannot be executed directly")
         }
-        def whenData = data.get("when")
-        flag = (whenData == null) ? true : jenkins.evaluate(whenData)
+        flag = evaluateWhen(data.get("when"))
         if (parent != null) flag = parent.flag && flag
         jenkins.info("Stage ENTER: ${stagename}")
         execute(data)
         jenkins.info("Stage EXIT: ${stagename}")
+    }
+
+    /**
+     * Resolves {@code when}: a missing value is true, a YAML boolean is used
+     * directly, and a string is evaluated as Groovy. Other types are rejected.
+     */
+    boolean evaluateWhen(def whenData) {
+        if (whenData == null) {
+            return true
+        }
+        if (whenData instanceof Boolean) {
+            return (Boolean) whenData
+        }
+        if (whenData instanceof CharSequence) {
+            return jenkins.evaluate(whenData.toString())
+        }
+        jenkins.error("when on stage '${stagename}' must be a boolean or a Groovy expression string, got ${whenData.getClass().getSimpleName()}")
+        return false
     }
 
     /** Subclass hook: runs the stage body from its YAML {@code data}. */
