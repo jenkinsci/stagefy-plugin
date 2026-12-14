@@ -15,7 +15,30 @@ class TemplateResolver implements Serializable {
         }
         return result
     }
-    /** Returns copies of the step maps with String values substituted; non-String values are kept as-is. */
+    /** Substitutes bindings into every String of {@code value}, inside nested maps and lists too; other values are kept as-is. */
+    static def substituteDeep(def value, Map bindings) {
+        if (value instanceof String) return substituteBindings((String) value, bindings)
+        if (value instanceof Map) {
+            Map resolved = new LinkedHashMap()
+            for (entry in ((Map) value).entrySet()) {
+                resolved.put(entry.key, substituteDeep(entry.value, bindings))
+            }
+            return resolved
+        }
+        if (value instanceof List) {
+            List resolved = []
+            for (each in (List) value) {
+                resolved.add(substituteDeep(each, bindings))
+            }
+            return resolved
+        }
+        return value
+    }
+
+    /**
+     * Returns copies of the step maps with String values substituted; other values are kept as-is, except under a
+     * {@code step} key, whose {@code args} and {@code block} are substituted all the way down.
+     */
     static List resolveStepsWithBindings(List steps, Map bindings) {
         def resolved = []
         for (step in steps) {
@@ -23,6 +46,8 @@ class TemplateResolver implements Serializable {
             for (entry in step.entrySet()) {
                 if (entry.value instanceof String) {
                     resolvedStep[entry.key] = substituteBindings((String) entry.value, bindings)
+                } else if ("step".equals(entry.key)) {
+                    resolvedStep[entry.key] = substituteDeep(entry.value, bindings)
                 } else {
                     resolvedStep[entry.key] = entry.value
                 }

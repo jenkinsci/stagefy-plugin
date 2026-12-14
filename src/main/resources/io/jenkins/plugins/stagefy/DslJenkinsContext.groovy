@@ -1,5 +1,6 @@
 package io.jenkins.plugins.stagefy
 
+import io.jenkins.plugins.stagefy.PipelineSteps
 import org.jenkinsci.plugins.workflow.cps.CpsScript
 import java.util.logging.Level
 import java.util.logging.Logger
@@ -52,6 +53,19 @@ class DslJenkinsContext implements Serializable {
 
     def withEnv(List envs, Closure body) {
         script.withEnv(envs, body)
+    }
+
+    /** Whether the registered Pipeline step {@code name} takes a block; null when no step has that name. */
+    Boolean stepTakesBlock(String name) {
+        return PipelineSteps.takesBlock(name)
+    }
+
+    /** Calls the Pipeline step {@code name} through the normal DSL path, with {@code args} (when given) and {@code body} (when not null). */
+    def invokeStep(String name, def args, boolean hasArgs, Closure body) {
+        if (hasArgs && body != null) return script."${name}"(args, body)
+        if (hasArgs) return script."${name}"(args)
+        if (body != null) return script."${name}"(body)
+        return script."${name}"()
     }
 
     /** Parses a YAML file once per run; later calls return the cached result (treat it as read-only). */

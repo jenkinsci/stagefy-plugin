@@ -77,12 +77,36 @@ A stage is a top-level key in the YAML file. Its kind is decided by one of these
 | `stash: name` or `stash: { name, includes, excludes, allowEmpty, useDefaultExcludes }` | Stash files with the pipeline `stash` step (`name` is required) |
 | `unstash: name` | Restore a stash by its exact name (no patterns); use it to move files between nodes |
 | `use: Stage from file.yml` | Run a stage defined in another file; add `makeStage: false` to skip the wrapping `stage(...)` |
+| `step: { name, args, block }` | Call any registered Pipeline step by name (see [Any Pipeline step](#any-pipeline-step)) |
 | `template: name` | Expand a template, passing arguments as sibling keys |
 | `iterated:` | Expand a template once per item (see below) |
 
-> **Security:** `script`, `evaluate` and `when` run arbitrary Groovy outside the Script Security sandbox. Only load YAML files and scripts from sources you trust.
+> **Security:** `script`, `evaluate`, `when` and `step` run outside the Script Security sandbox. `step` can call any installed Pipeline step, including ones that read credentials or change Jenkins. Only load YAML files and scripts from sources you trust.
 >
 > Template arguments (`{name}`) are inlined as text into `sh` steps, just like `${...}` interpolation in a Jenkinsfile. When a value comes from outside (branch names, build parameters, `over: env.VAR`), quote it in the step (`sh: "deploy.sh '{name}'"`) and make sure it cannot contain quotes or shell syntax. `${env.VAR}` is different: it is passed as a shell variable and is never interpreted as code.
+
+#### Any Pipeline step
+
+`step` calls a Pipeline step that has no dedicated directive, through the normal Pipeline DSL:
+
+```yaml
+build:
+  steps:
+    - step:
+        name: archiveArtifacts
+        args: { artifacts: "dist/*.jar", fingerprint: true }   # a map of named arguments
+    - step:
+        name: dir
+        args: build                                          # a single value
+        block:
+          - sh: make dist
+```
+
+- `name` is required and must be a registered Pipeline step; an unknown name fails the build.
+- `args` is optional: one value (`dir`, `timeout`, `echo`) or a map of named arguments. YAML types are kept, so `fingerprint: true` stays a boolean.
+- `block` is an optional list of steps run as the step's block. It is only accepted for steps that take one (`dir`, `timeout`, `retry`, ...). It may hold any step, including `template` and `iterated`.
+- `${env.VAR}` in `args` strings is replaced with the variable's value, and template arguments (`{name}`) are substituted in `args` and `block`.
+- The dedicated directives (`sh`, `stash`, ...) are unchanged.
 
 ### Stage composition
 

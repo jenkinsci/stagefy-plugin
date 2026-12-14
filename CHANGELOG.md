@@ -24,6 +24,7 @@ Notable changes to this project. Versions are published through the CD workflow;
 - `node` is now accepted on `stages` stages; all children share one executor and workspace (shared `NodeWrapper` helper).
 - `stash` step directive (`stash: name` or an options map) delegating to the pipeline `stash` step.
 - `unstash` step directive (`unstash: name`, exact stash name) delegating to the pipeline `unstash` step.
+- `step` directive (`step: { name, args, block }`) calling any registered Pipeline step: scalar or map `args` with YAML types kept, an optional `block` for steps that take one, `${env.VAR}` and `{arg}` substitution, and clear errors for an unknown step or a `block` the step cannot take.
 
 ### Fixed
 - Unquoted YAML booleans (`when: false`, `when: true`) are honoured; only strings are passed to `evaluate`. Other types fail with a clear error.

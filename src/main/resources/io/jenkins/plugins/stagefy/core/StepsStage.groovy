@@ -17,18 +17,7 @@ class StepsStage extends Stage {
     }
 
     private List resolveSteps(Map data) {
-        List resolved = []
-        List steps = (List) data.get("steps")
-        for (each in steps) {
-            if (each.containsKey("template")) {
-                resolved.addAll((List) expandTemplateRef(each, null, "steps").get("steps"))
-            } else if (each.containsKey("iterated")) {
-                for (r in expandIterated(each, null, "steps")) { resolved.addAll((List) r.get("steps")) }
-            } else {
-                resolved.add(each)
-            }
-        }
-        return resolved
+        return resolveStepList((List) data.get("steps"))
     }
 
     private Closure wrapWithEnv(Closure content, Map envData) {
