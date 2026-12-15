@@ -209,6 +209,29 @@
           "additionalProperties": false
         },
         {
+          "type": "object", "required": ["step"],
+          "properties": {
+            "step": {
+              "description": "Call any registered Pipeline step by name. Runs outside the Script Security sandbox: only use YAML from a trusted source.",
+              "type": "object", "required": ["name"],
+              "properties": {
+                "name": { "description": "Pipeline step name, e.g. archiveArtifacts or dir.", "type": "string", "minLength": 1 },
+                "args": {
+                  "description": "A single value or a map of named arguments, passed with their YAML types.",
+                  "type": ["string", "number", "boolean", "object"]
+                },
+                "block": {
+                  "description": "Steps run as the step's block; only for steps that take one (dir, timeout, retry, ...).",
+                  "type": "array",
+                  "items": { "$ref": "#/definitions/stageStep" }
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
           "type": "object", "required": ["use"],
           "properties": {
             "use": {

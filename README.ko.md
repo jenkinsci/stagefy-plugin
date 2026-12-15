@@ -121,12 +121,36 @@ script { stagefy.setenv('Jenkins.yml') }
 | `stash: name` 또는 `stash: { name, includes, excludes, allowEmpty, useDefaultExcludes }` | 파이프라인 `stash` 스텝으로 파일을 stash함 (`name` 필수) |
 | `unstash: name` | 정확한 이름으로 stash를 복원함 (패턴 불가). 노드 간 파일 이동에 사용 |
 | `use: Stage from file.yml` | 다른 파일에 정의된 스테이지 실행. `makeStage: false`를 추가하면 `stage(...)` 래핑을 생략 |
+| `step: { name, args, block }` | 등록된 임의의 Pipeline 스텝을 이름으로 호출 (아래 [Any Pipeline step](#any-pipeline-step) 참고) |
 | `template: name` | 템플릿 확장. 인자는 같은 레벨의 키로 전달 |
 | `iterated:` | 항목마다 템플릿을 한 번씩 확장 (아래 참조) |
 
-> **보안:** `script`, `evaluate`, `when`은 임의의 Groovy를 Script Security 샌드박스 밖에서 실행한다. 신뢰할 수 있는 출처의 YAML 파일과 스크립트만 로드할 것.
+> **보안:** `script`, `evaluate`, `when`, `step`은 Script Security 샌드박스 밖에서 실행된다. `step`은 자격 증명을 읽거나 Jenkins를 변경하는 스텝을 포함해 설치된 모든 Pipeline 스텝을 호출할 수 있다. 신뢰할 수 있는 출처의 YAML 파일과 스크립트만 로드할 것.
 >
 > 템플릿 인자(`{name}`)는 Jenkinsfile의 `${...}` 보간처럼 `sh` 스텝에 텍스트로 그대로 삽입된다. 값이 외부에서 오는 경우(브랜치 이름, 빌드 파라미터, `over: env.VAR`)에는 스텝에서 따옴표로 감싸고(`sh: "deploy.sh '{name}'"`) 값에 따옴표나 셸 문법이 포함될 수 없도록 해야 한다. `${env.VAR}`는 다르다. 셸 변수로 전달되며 코드로 해석되지 않는다.
+
+#### Any Pipeline step
+
+`step`은 전용 지시어가 없는 Pipeline 스텝을 일반 Pipeline DSL 경로로 호출한다.
+
+```yaml
+build:
+  steps:
+    - step:
+        name: archiveArtifacts
+        args: { artifacts: "dist/*.jar", fingerprint: true }   # 이름 있는 인자 맵
+    - step:
+        name: dir
+        args: build                                          # 단일 값
+        block:
+          - sh: make dist
+```
+
+- `name`은 필수이며 등록된 Pipeline 스텝이어야 한다. 알 수 없는 이름이면 빌드가 실패한다.
+- `args`는 선택이다. 단일 값(`dir`, `timeout`, `echo`) 또는 이름 있는 인자 맵이며, YAML 타입이 유지된다 (`fingerprint: true`는 불리언).
+- `block`은 스텝의 블록으로 실행할 스텝 목록이다(선택). 블록을 받는 스텝(`dir`, `timeout`, `retry` 등)에만 허용되며, `template`와 `iterated`를 포함한 모든 스텝을 넣을 수 있다.
+- `args` 문자열의 `${env.VAR}`는 변수 값으로 바뀌고, 템플릿 인자(`{name}`)는 `args`와 `block`에서 치환된다.
+- 기존 전용 지시어(`sh`, `stash` 등)는 그대로다.
 
 ### Stage composition
 

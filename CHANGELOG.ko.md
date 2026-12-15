@@ -24,6 +24,7 @@
 - `stages` 스테이지에서도 `node`를 쓸 수 있다. 모든 자식이 하나의 executor와 workspace를 공유한다 (공용 `NodeWrapper` 헬퍼).
 - 파이프라인 `stash` 스텝에 위임하는 `stash` 스텝 지시어(`stash: name` 또는 옵션 맵)를 추가했다.
 - 파이프라인 `unstash` 스텝에 위임하는 `unstash` 스텝 지시어(`unstash: name`, 정확한 stash 이름)를 추가했다.
+- 등록된 임의의 Pipeline 스텝을 호출하는 `step` 지시어(`step: { name, args, block }`)를 추가했다. 단일 값 또는 맵 `args`(YAML 타입 유지), 블록을 받는 스텝을 위한 선택적 `block`, `${env.VAR}`와 `{arg}` 치환을 지원하며, 알 수 없는 스텝이나 블록을 받지 않는 스텝의 `block`은 명확한 오류로 실패한다.
 
 ### Fixed
 - 따옴표 없는 YAML 불리언(`when: false`, `when: true`)이 올바르게 처리된다. 문자열만 `evaluate`로 넘기고, 그 외 타입은 명확한 오류로 실패한다.

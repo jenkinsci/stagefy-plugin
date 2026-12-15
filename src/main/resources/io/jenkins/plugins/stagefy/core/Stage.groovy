@@ -75,6 +75,21 @@ abstract class Stage implements Serializable {
         return StageFactory.create(file, name, this, jenkins, childData)
     }
 
+    /** Expands the {@code template:} and {@code iterated:} entries of a steps list into plain step maps. */
+    List resolveStepList(List steps) {
+        List resolved = []
+        for (each in steps) {
+            if (each.containsKey("template")) {
+                resolved.addAll((List) expandTemplateRef(each, null, "steps").get("steps"))
+            } else if (each.containsKey("iterated")) {
+                for (r in expandIterated(each, null, "steps")) { resolved.addAll((List) r.get("steps")) }
+            } else {
+                resolved.add(each)
+            }
+        }
+        return resolved
+    }
+
     /** Runs already-resolved step maps in order via StepFactory. */
     void executeResolvedSteps(List resolvedSteps) {
         for (step in resolvedSteps) {

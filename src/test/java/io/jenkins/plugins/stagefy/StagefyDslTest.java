@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 import hudson.Functions;
 import hudson.model.Result;
+import hudson.tasks.Fingerprinter;
 import org.jenkinsci.plugins.workflow.cps.CpsFlowDefinition;
 import org.jenkinsci.plugins.workflow.job.WorkflowJob;
 import org.jenkinsci.plugins.workflow.job.WorkflowRun;
@@ -454,6 +455,91 @@ class StagefyDslTest {
         WorkflowRun run = run(yaml, "all");
         j.assertBuildStatusSuccess(run);
         assertLog(run, "artifact-7");
+    }
+
+    @Test
+    void genericStepCallsArchiveArtifactsWithMapArgs() throws Exception {
+        String yaml = "build:\n  steps:\n    - sh: \"echo artifact-12 > out.txt\"\n"
+                + "    - step:\n        name: archiveArtifacts\n"
+                + "        args: { artifacts: out.txt, fingerprint: true }\n";
+        WorkflowRun run = run(yaml, "build");
+        j.assertBuildStatusSuccess(run);
+        assertTrue(run.getArtifacts().stream().anyMatch(a -> a.relativePath.equals("out.txt")), "out.txt archived");
+        // fingerprint: true stays a YAML boolean, so the step records a fingerprint.
+        assertTrue(run.getAction(Fingerprinter.FingerprintAction.class) != null, "fingerprint recorded");
+    }
+
+    @Test
+    void genericStepRunsBlockStepWithScalarArg() throws Exception {
+        String yaml = "build:\n  steps:\n    - step:\n        name: dir\n        args: sub\n        block:\n"
+                + "          - sh: 'echo \"in-dir=$(basename \"$(pwd)\")\"'\n"
+                + "          - step: { name: echo, args: nested-generic }\n";
+        WorkflowRun run = run(yaml, "build");
+        j.assertBuildStatusSuccess(run);
+        assertLog(run, "in-dir=sub");
+        assertLog(run, "nested-generic");
+    }
+
+    @Test
+    void genericStepPassesScalarArgs() throws Exception {
+        String yaml = "build:\n  steps:\n    - step: { name: echo, args: hello-generic }\n"
+                + "    - step:\n        name: timeout\n        args: 5\n        block:\n          - sh: \"echo timed\"\n";
+        WorkflowRun run = run(yaml, "build");
+        j.assertBuildStatusSuccess(run);
+        assertLog(run, "hello-generic");
+        assertLog(run, "timed");
+    }
+
+    @Test
+    void genericStepSubstitutesEnvAndTemplateArguments() throws Exception {
+        String yaml = "greet:\n  template:\n    arguments: [who, where]\n  steps:\n"
+                + "    - step: { name: echo, args: \"hello {who}\" }\n"
+                + "    - step:\n        name: dir\n        args: \"{where}\"\n        block:\n"
+                + "          - step: { name: writeFile, args: { file: who.txt, text: \"{who}\" } }\n"
+                + "          - sh: 'echo \"$(basename \"$(pwd)\")=$(cat who.txt)\"'\n"
+                + "build:\n  env:\n    WHO: env-world\n  steps:\n"
+                + "    - step: { name: echo, args: \"hi ${env.WHO}\" }\n"
+                + "    - step: { name: writeFile, args: { file: env.txt, text: \"${env.WHO}\" } }\n"
+                + "    - sh: \"echo env-file=$(cat env.txt)\"\n"
+                + "    - template: greet\n      who: tpl-world\n      where: tpl-dir\n";
+        WorkflowRun run = run(yaml, "build");
+        j.assertBuildStatusSuccess(run);
+        assertLog(run, "hi env-world");
+        assertLog(run, "env-file=env-world");
+        assertLog(run, "hello tpl-world");
+        assertLog(run, "tpl-dir=tpl-world");
+    }
+
+    @Test
+    void genericStepRejectsUnknownStepName() throws Exception {
+        WorkflowRun run = run("build:\n  steps:\n    - step: { name: noSuchStep, args: x }\n", "build");
+        j.assertBuildStatus(Result.FAILURE, run);
+        assertLog(run, "Unknown pipeline step 'noSuchStep' in stage 'build'");
+    }
+
+    @Test
+    void genericStepRejectsBlockOnStepWithoutOne() throws Exception {
+        String yaml = "build:\n  steps:\n    - step:\n        name: echo\n        args: x\n        block:\n"
+                + "          - sh: \"echo should-not-run\"\n";
+        WorkflowRun run = run(yaml, "build");
+        j.assertBuildStatus(Result.FAILURE, run);
+        assertLog(run, "Pipeline step 'echo' does not take a block, but 'block' is set in stage 'build'");
+        assertFalse(JenkinsRule.getLog(run).contains("should-not-run"));
+    }
+
+    @Test
+    void genericStepRejectsBadShapes() throws Exception {
+        WorkflowRun noName = run("build:\n  steps:\n    - step: { args: x }\n", "build");
+        j.assertBuildStatus(Result.FAILURE, noName);
+        assertLog(noName, "step requires 'name'");
+
+        WorkflowRun badKey = run("build:\n  steps:\n    - step: { name: echo, bogus: 1 }\n", "build");
+        j.assertBuildStatus(Result.FAILURE, badKey);
+        assertLog(badKey, "Unknown step option 'bogus'");
+
+        WorkflowRun listArgs = run("build:\n  steps:\n    - step: { name: echo, args: [a, b] }\n", "build");
+        j.assertBuildStatus(Result.FAILURE, listArgs);
+        assertLog(listArgs, "'args' must be a scalar or a map");
     }
 
     @Test
