@@ -51,6 +51,16 @@ class DslJenkinsContext implements Serializable {
         script.node(label, body)
     }
 
+    /** The Kubernetes plugin's {@code podTemplate} step; the body runs with {@code POD_LABEL} set. */
+    def podTemplate(Map args, Closure body) {
+        script.podTemplate(args, body)
+    }
+
+    /** The Kubernetes plugin's {@code container} step. */
+    def container(String name, Closure body) {
+        script.container(name, body)
+    }
+
     def withEnv(List envs, Closure body) {
         script.withEnv(envs, body)
     }

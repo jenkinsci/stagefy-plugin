@@ -13,6 +13,29 @@
   },
   "additionalProperties": { "$ref": "#/definitions/anyStage" },
   "definitions": {
+    "node": {
+      "description": "Where the stage runs: a node label, or a map with a 'kubernetes' pod spec (needs the Kubernetes plugin).",
+      "oneOf": [
+        { "type": "string", "description": "Node label to run on." },
+        {
+          "type": "object",
+          "required": ["kubernetes"],
+          "properties": {
+            "kubernetes": {
+              "description": "Run in a pod: podTemplate { node(POD_LABEL) { container(defaultContainer) { ... } } }.",
+              "type": "object",
+              "properties": {
+                "inheritFrom": { "description": "Pod template(s) to inherit from, as podTemplate's inheritFrom.", "type": "string" },
+                "yaml": { "description": "Pod spec YAML, as podTemplate's yaml.", "type": "string" },
+                "defaultContainer": { "description": "Container the stage body runs in; the pod's agent container when omitted.", "type": "string" }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
     "anyStage": {
       "description": "A runnable stage (steps, stages or parallels) or a template.",
       "oneOf": [
@@ -37,7 +60,7 @@
           "type": "object",
           "additionalProperties": { "type": ["string", "number", "boolean"] }
         },
-        "node": { "description": "Node label to run on.", "type": "string" }
+        "node": { "$ref": "#/definitions/node" }
       },
       "additionalProperties": false
     },
@@ -47,7 +70,7 @@
       "properties": {
         "stages": { "$ref": "#/definitions/stageRefList" },
         "when": { "$ref": "#/definitions/when" },
-        "node": { "description": "Node label to run all child stages on (one executor and workspace shared by the children).", "type": "string" }
+        "node": { "$ref": "#/definitions/node", "description": "Where all child stages run: one executor (or pod) and workspace shared by the children." }
       },
       "additionalProperties": false
     },

@@ -15,6 +15,7 @@ Notable changes to this project. Versions are published through the CD workflow;
 - Documented that template arguments (`{arg}`) are inlined into `sh` steps, like `${...}` in a Jenkinsfile.
 
 ### Added
+- `node` also takes a Kubernetes pod spec (`node: { kubernetes: { inheritFrom, yaml, defaultContainer } }`) on `steps` and `stages` stages, run through the Kubernetes plugin's `podTemplate` and `container` steps; the plugin stays optional.
 - `bat`, `powershell` and `pwsh` step directives; `${env.VAR}` becomes `%VAR%` / `$env:VAR`.
 - Step-style call `stagefy file: ..., stage: ...`, usable in declarative `steps {}` without `script {}`.
 - JSON Schema for the stage YAML at `schema/stagefy.schema.json`, with an *Editor validation* section in the README.

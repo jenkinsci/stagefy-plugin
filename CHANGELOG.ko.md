@@ -15,6 +15,7 @@
 - 템플릿 인자(`{arg}`)가 Jenkinsfile의 `${...}`처럼 `sh` 스텝에 그대로 삽입된다는 점을 문서화했다.
 
 ### Added
+- `steps`와 `stages` 스테이지의 `node`에 Kubernetes pod 스펙(`node: { kubernetes: { inheritFrom, yaml, defaultContainer } }`)을 줄 수 있다. Kubernetes 플러그인의 `podTemplate`과 `container` 스텝으로 실행되며, 플러그인은 선택 사항이다.
 - `bat`, `powershell`, `pwsh` 스텝 지시어를 추가했다. `${env.VAR}`는 `%VAR%` / `$env:VAR`로 전달된다.
 - `script {}` 없이 선언형 `steps {}`에서 쓸 수 있는 `stagefy file: ..., stage: ...` 호출을 추가했다.
 - 스테이지 YAML용 JSON Schema(`schema/stagefy.schema.json`)와 README의 *Editor validation* 섹션을 추가했다.
