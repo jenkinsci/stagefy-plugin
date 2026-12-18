@@ -107,7 +107,7 @@ script { stagefy.setenv('Jenkins.yml') }
 | `parallels` | 다른 스테이지를 병렬 실행 |
 | `template` | 재사용 가능한 템플릿 선언 (직접 실행 불가) |
 
-`when` (`false`와 같은 불리언, 또는 Groovy 표현식 문자열; false이면 스테이지를 건너뜀)은 모든 스테이지 종류에서 쓸 수 있습니다. `node` (실행할 노드 레이블)는 `steps`와 `stages` 스테이지에서 쓸 수 있으며, `stages`에 지정하면 모든 자식이 하나의 executor와 workspace를 공유합니다. `env` (환경 변수 맵)는 `steps` 스테이지에서만 쓸 수 있습니다. `parallels`에는 `node`가 없으며, 브랜치별 노드는 각 자식 `steps` 스테이지에 `node`를 지정하세요. 자식의 `node`는 부모 안에 중첩됩니다 (executor가 추가로 할당되고 새 workspace를 사용하며, 중복 제거는 하지 않습니다).
+`when` (`false`와 같은 불리언, 또는 Groovy 표현식 문자열; false이면 스테이지를 건너뜀)은 모든 스테이지 종류에서 쓸 수 있습니다. `node` (실행할 노드 레이블, 또는 `kubernetes` pod 스펙; [Agents and nodes](#agents-and-nodes) 참고)는 `steps`와 `stages` 스테이지에서 쓸 수 있으며, `stages`에 지정하면 모든 자식이 하나의 executor와 workspace를 공유합니다. `env` (환경 변수 맵)는 `steps` 스테이지에서만 쓸 수 있습니다. `parallels`에는 `node`가 없으며, 브랜치별 노드는 각 자식 `steps` 스테이지에 `node`를 지정하세요. 자식의 `node`는 부모 안에 중첩됩니다 (executor가 추가로 할당되고 새 workspace를 사용하며, 중복 제거는 하지 않습니다).
 
 ### Steps
 
@@ -190,7 +190,27 @@ release:
 - **`agent any` / `agent { label ... }`:** 스테이지의 `node`는 새 workspace를 가진 *두 번째* executor를 할당한다. 파이프라인 에이전트의 파일은 공유되지 않으므로 `stash` / `unstash`로 옮긴다 ([Steps](#steps) 표 참고). 두 번째 executor가 필요하므로, 같은 레이블의 노드에 executor가 하나뿐이면 교착될 수 있다.
 - **`agent none`:** 호출을 `node('label') { checkout scm; stagefy ... }`로 감싸고, 위처럼 스테이지에 각자 `node`를 지정한다.
 - **`node`가 있는 `stages` 스테이지의 자식**은 하나의 executor와 workspace를 공유하며, 자식의 `node`는 그 안에 중첩된다.
-- **클라우드 에이전트**는 클라우드 플러그인이 레이블에 대해 프로비저닝하는 경우 동작한다 (`node: my-cloud-label`). Pod/컨테이너 스펙(예: Kubernetes `podTemplate`)은 아직 지원하지 않는다.
+- **클라우드 에이전트**는 클라우드 플러그인이 레이블에 대해 프로비저닝하는 경우 동작한다 (`node: my-cloud-label`).
+- **Kubernetes pod:** [Kubernetes 플러그인](https://plugins.jenkins.io/kubernetes/)이 설치되어 있으면 `node`에 pod 스펙을 줄 수 있다. Stagefy는 이 플러그인에 의존하지 않으며, 플러그인이 없으면 `node.kubernetes`가 있는 스테이지는 플러그인 이름을 알려 주는 메시지와 함께 실패한다.
+
+  ```yaml
+  build:
+    node:
+      kubernetes:
+        inheritFrom: maven        # 상속할 pod 템플릿
+        yaml: |                   # podTemplate의 yaml로 병합되는 추가 pod 스펙
+          spec:
+            containers:
+            - name: maven
+              image: maven:3.9-eclipse-temurin-21
+              command: [sleep]
+              args: [infinity]
+        defaultContainer: maven   # 선택: 스텝을 이 컨테이너에서 실행
+    steps:
+      - sh: "mvn -B verify"
+  ```
+
+  스테이지는 `podTemplate(inheritFrom: ..., yaml: ...) { node(POD_LABEL) { container('maven') { ... } } }`로 실행된다. `defaultContainer`가 없으면 스텝은 pod의 에이전트 컨테이너에서 실행된다. 세 키는 모두 선택이며 (`kubernetes: {}`는 기본 pod를 요청), 다른 키는 거부된다. `stages` 스테이지에서는 자식들이 하나의 pod와 workspace를 공유한다. 일반 레이블(`node: linux`)은 이전과 같이 동작한다.
 
 ## Troubleshooting
 

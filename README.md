@@ -63,7 +63,7 @@ A stage is a top-level key in the YAML file. Its kind is decided by one of these
 | `parallels` | Run other stages in parallel |
 | `template` | Declares a reusable template (cannot be run directly) |
 
-`when` (a boolean such as `false`, or a Groovy expression string; the stage is skipped when false) is accepted on every stage kind. `node` (label to run on) is accepted on `steps` and `stages` stages; on a `stages` stage all children share one executor and workspace. `env` (map of environment variables) is accepted on `steps` stages only. `parallels` has no `node`: give each child `steps` stage its own `node` to run branches on different agents. A `node` on a child nests inside the parent's (an extra executor and a fresh workspace, no de-duplication).
+`when` (a boolean such as `false`, or a Groovy expression string; the stage is skipped when false) is accepted on every stage kind. `node` (a label to run on, or a `kubernetes` pod spec, see [Agents and nodes](#agents-and-nodes)) is accepted on `steps` and `stages` stages; on a `stages` stage all children share one executor and workspace. `env` (map of environment variables) is accepted on `steps` stages only. `parallels` has no `node`: give each child `steps` stage its own `node` to run branches on different agents. A `node` on a child nests inside the parent's (an extra executor and a fresh workspace, no de-duplication).
 
 ### Steps
 
@@ -146,7 +146,27 @@ Arguments are referenced as `{name}` inside template steps. `over` may be a list
 - **`agent any` / `agent { label ... }`:** a stage's `node` allocates a *second* executor with a fresh workspace; files of the pipeline agent are not shared. Move files between nodes with `stash` / `unstash` (see the [Steps](#steps) table). Because a second executor is needed, a node with a single executor on the same label can deadlock.
 - **`agent none`:** wrap the call in `node('label') { checkout scm; stagefy ... }`, then give stages their own `node` as above.
 - **Children of a `stages` stage with `node`** share one executor and workspace; a child's own `node` nests inside it.
-- **Cloud agents** work when the cloud plugin provisions them for a label (`node: my-cloud-label`). Pod or container specs (for example Kubernetes `podTemplate`) are not supported yet.
+- **Cloud agents** work when the cloud plugin provisions them for a label (`node: my-cloud-label`).
+- **Kubernetes pods:** with the [Kubernetes plugin](https://plugins.jenkins.io/kubernetes/) installed, `node` also takes a pod spec. Stagefy does not depend on the plugin; without it, a stage with `node.kubernetes` fails with a message naming the plugin.
+
+  ```yaml
+  build:
+    node:
+      kubernetes:
+        inheritFrom: maven        # pod template(s) to inherit from
+        yaml: |                   # extra pod spec, merged as podTemplate's yaml
+          spec:
+            containers:
+            - name: maven
+              image: maven:3.9-eclipse-temurin-21
+              command: [sleep]
+              args: [infinity]
+        defaultContainer: maven   # optional: run the steps in this container
+    steps:
+      - sh: "mvn -B verify"
+  ```
+
+  The stage runs as `podTemplate(inheritFrom: ..., yaml: ...) { node(POD_LABEL) { container('maven') { ... } } }`; without `defaultContainer` the steps run in the pod's agent container. All three keys are optional (`kubernetes: {}` asks for a default pod), and other keys are rejected. On a `stages` stage the children share one pod and workspace. A plain label (`node: linux`) works as before.
 
 ## Editor validation
 
